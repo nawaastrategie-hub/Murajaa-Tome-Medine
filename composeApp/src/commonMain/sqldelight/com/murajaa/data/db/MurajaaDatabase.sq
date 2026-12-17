@@ -1,0 +1,175 @@
+-- Murajaa SQLDelight schema & queries
+
+CREATE TABLE vocab_items (
+    id TEXT NOT NULL PRIMARY KEY,
+    lesson_id INTEGER NOT NULL,
+    arabic TEXT NOT NULL,
+    phonetic TEXT,
+    french TEXT NOT NULL,
+    category TEXT NOT NULL,
+    sub_category TEXT,
+    tags TEXT NOT NULL,
+    example_ar TEXT,
+    example_fr TEXT,
+    sort_order INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE srs_cards (
+    vocab_id TEXT NOT NULL PRIMARY KEY,
+    level INTEGER NOT NULL DEFAULT 0,
+    ease_factor REAL NOT NULL DEFAULT 2.5,
+    interval_days INTEGER NOT NULL DEFAULT 0,
+    repetitions INTEGER NOT NULL DEFAULT 0,
+    lapses INTEGER NOT NULL DEFAULT 0,
+    next_review INTEGER NOT NULL,
+    last_reviewed INTEGER,
+    state TEXT NOT NULL DEFAULT 'NEW',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE phrases (
+    id TEXT NOT NULL PRIMARY KEY,
+    lesson_id INTEGER NOT NULL,
+    arabic TEXT NOT NULL,
+    phonetic TEXT,
+    french TEXT NOT NULL,
+    type TEXT NOT NULL,
+    grammar_note TEXT,
+    audio_path TEXT,
+    sort_order INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE lessons (
+    id INTEGER NOT NULL PRIMARY KEY,
+    number INTEGER NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    title_ar TEXT,
+    grammatical_focus TEXT,
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE app_settings (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE eval_sessions (
+    id TEXT NOT NULL PRIMARY KEY,
+    lesson_id INTEGER NOT NULL,
+    pillar TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    completed_at INTEGER,
+    total_items INTEGER NOT NULL,
+    correct_items INTEGER NOT NULL,
+    estimated_level TEXT
+);
+
+CREATE TABLE eval_items (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    item_type TEXT NOT NULL,
+    question TEXT NOT NULL,
+    expected_answer TEXT NOT NULL,
+    user_answer TEXT,
+    is_correct INTEGER,
+    response_time_ms INTEGER
+);
+
+-- SRS Cards queries
+selectAllSrsCards:
+SELECT * FROM srs_cards;
+
+selectSrsByVocabId:
+SELECT * FROM srs_cards WHERE vocab_id = ?;
+
+selectDueCards:
+SELECT * FROM srs_cards
+WHERE next_review <= ? AND state != 'MASTERED'
+ORDER BY next_review ASC, level ASC
+LIMIT ?;
+
+selectDueCardsWithLesson:
+SELECT s.* FROM srs_cards s
+JOIN vocab_items v ON s.vocab_id = v.id
+WHERE v.lesson_id = ? AND s.next_review <= ? AND s.state != 'MASTERED'
+ORDER BY s.next_review ASC, s.level ASC
+LIMIT ?;
+
+observeDueCount:
+SELECT COUNT(*) AS value FROM srs_cards WHERE next_review <= (strftime('%s', 'now')) AND state != 'MASTERED';
+
+observeDueCountWithLesson:
+SELECT COUNT(*) AS value FROM srs_cards s
+JOIN vocab_items v ON s.vocab_id = v.id
+WHERE v.lesson_id = ? AND s.next_review <= (strftime('%s', 'now')) AND s.state != 'MASTERED';
+
+upsertSrsCard:
+INSERT OR REPLACE INTO srs_cards (
+    vocab_id, level, ease_factor, interval_days, repetitions, lapses,
+    next_review, last_reviewed, state, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteSrsByVocabId:
+DELETE FROM srs_cards WHERE vocab_id = ?;
+
+deleteAllSrsCards:
+DELETE FROM srs_cards;
+
+-- Vocab queries
+selectVocabByLesson:
+SELECT * FROM vocab_items WHERE lesson_id = ? ORDER BY sort_order, id;
+
+selectVocabById:
+SELECT * FROM vocab_items WHERE id = ?;
+
+upsertVocabItem:
+INSERT OR REPLACE INTO vocab_items (
+    id, lesson_id, arabic, phonetic, french, category, sub_category,
+    tags, example_ar, example_fr, sort_order, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Phrases queries
+selectPhrasesByLesson:
+SELECT * FROM phrases WHERE lesson_id = ? ORDER BY sort_order, id;
+
+upsertPhrase:
+INSERT OR REPLACE INTO phrases (
+    id, lesson_id, arabic, phonetic, french, type, grammar_note, audio_path, sort_order, created_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Lessons queries
+selectAllLessons:
+SELECT * FROM lessons ORDER BY number;
+
+selectLessonByNumber:
+SELECT * FROM lessons WHERE number = ?;
+
+observeAllLessons:
+SELECT * FROM lessons ORDER BY number;
+
+-- Settings queries
+selectSettingByKey:
+SELECT * FROM app_settings WHERE key = ?;
+
+upsertSetting:
+INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES (?, ?, ?);
+
+-- Eval queries
+insertEvalSession:
+INSERT INTO eval_sessions (id, lesson_id, pillar, started_at, completed_at, total_items, correct_items, estimated_level)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+insertEvalItem:
+INSERT INTO eval_items (session_id, item_id, item_type, question, expected_answer, user_answer, is_correct, response_time_ms)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+updateEvalSession:
+UPDATE eval_sessions SET completed_at = ?, total_items = ?, correct_items = ?, estimated_level = ? WHERE id = ?;

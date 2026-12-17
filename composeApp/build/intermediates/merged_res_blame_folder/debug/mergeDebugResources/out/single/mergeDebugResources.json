@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "com.murajaa.app.composeApp-debug-41:/drawable_ic_launcher.xml.flat",
+        "source": "com.murajaa.app.composeApp-androidMain-43:/drawable/ic_launcher.xml"
+    },
+    {
+        "merged": "com.murajaa.app.composeApp-debug-41:/drawable_ic_launcher_round.xml.flat",
+        "source": "com.murajaa.app.composeApp-androidMain-43:/drawable/ic_launcher_round.xml"
+    }
+]
