@@ -1,7 +1,8 @@
 @echo off
 setlocal
 
-set JAVA_HOME=C:\Users\olivi\jdk-17.0.14+7
+:: Use machine JAVA_HOME if already set (CI), else local fallback
+if not defined JAVA_HOME set JAVA_HOME=C:\Users\olivi\jdk-17.0.14+7
 
 :: Use Gradle Wrapper (will download Gradle 8.13 if needed)
 set GRADLE_WRAPPER_JAR=%~dp0gradle\wrapper\gradle-wrapper.jar

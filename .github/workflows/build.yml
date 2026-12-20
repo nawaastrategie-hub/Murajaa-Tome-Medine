@@ -37,7 +37,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Desktop MSI
-        run: ./gradlew composeApp:packageMsi --no-daemon --stacktrace
+        run: ./gradlew.bat composeApp:packageMsi --stacktrace
 
       - name: Upload MSI artifact
         uses: actions/upload-artifact@v4
