@@ -36,8 +36,8 @@ jobs:
       - name: Grant execute permission to gradlew
         run: chmod +x gradlew
 
-      - name: Build Desktop MSI
-        run: ./gradlew.bat composeApp:packageMsi --stacktrace
+      - name: Build Desktop (MSI)
+        run: ./gradlew.bat composeApp assembleDistributions --stacktrace
 
       - name: Upload MSI artifact
         uses: actions/upload-artifact@v4
